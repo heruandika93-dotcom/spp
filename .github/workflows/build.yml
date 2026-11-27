@@ -1,1 +1,36 @@
 
+name: Build IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Siapkan project iOS
+        run: |
+          flutter create --platforms=ios --org com.contoh --project-name webview_app .
+          flutter pub add webview_flutter
+          # Nama aplikasi
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SPP" ios/Runner/Info.plist
+
+      - name: Build tanpa tanda tangan
+        run: flutter build ios --release --no-codesign
+
+      - name: Bungkus jadi IPA
+        run: |
+          mkdir Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r app.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-ipa
+          path: app.ipa
